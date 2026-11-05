@@ -1,4 +1,4 @@
-package main
+package ui
 
 import (
 	"fmt"
@@ -7,6 +7,9 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/pr0sp3ro/termood/internal/journal"
+	"github.com/pr0sp3ro/termood/internal/settings"
 )
 
 type historyFilter struct {
@@ -17,7 +20,7 @@ type historyFilter struct {
 	Activity string
 }
 
-func (filter historyFilter) matches(entry Entry) bool {
+func (filter historyFilter) matches(entry journal.Entry) bool {
 	if filter.From != "" && entry.Date < filter.From {
 		return false
 	}
@@ -47,7 +50,7 @@ func (filter historyFilter) matches(entry Entry) bool {
 			return true
 		}
 
-		if strings.EqualFold(activity.key(), filter.Activity) {
+		if strings.EqualFold(activity.Key(), filter.Activity) {
 			return true
 		}
 	}
@@ -85,8 +88,8 @@ func (filter historyFilter) summary() string {
 	return strings.Join(parts, "  ")
 }
 
-func (application *appModel) filteredEntries() []Entry {
-	var entries []Entry
+func (application *appModel) filteredEntries() []journal.Entry {
+	var entries []journal.Entry
 
 	for _, entry := range application.entries {
 		if application.filter.matches(entry) {
@@ -97,7 +100,7 @@ func (application *appModel) filteredEntries() []Entry {
 	return entries
 }
 
-func activitySummary(entry Entry) string {
+func activitySummary(entry journal.Entry) string {
 	var names []string
 
 	for _, activity := range entry.Activities {
@@ -117,7 +120,7 @@ func activitySummary(entry Entry) string {
 	return strings.Join(names, " · ")
 }
 
-func renderEntryDetails(entry Entry, config Config, width int) string {
+func renderEntryDetails(entry journal.Entry, config settings.Config, width int) string {
 	var lines []string
 	lines = append(lines, accentStyle.Render(formatEntryDate(entry.Date)),
 		moodStyle(entry.Mood).Render(fmt.Sprintf("%d %s", entry.Mood, config.Moods[entry.Mood-1])),
@@ -151,7 +154,7 @@ func renderEntryDetails(entry Entry, config Config, width int) string {
 }
 
 func (application *appModel) renderHistory(width, height int) string {
-	var entries []Entry = application.filteredEntries()
+	var entries []journal.Entry = application.filteredEntries()
 	var heading string = mutedStyle.Render(application.filter.summary()) + "\n\n"
 
 	if len(entries) == 0 {
@@ -178,7 +181,7 @@ func (application *appModel) renderHistory(width, height int) string {
 	var rows []string
 
 	for entryIndex := start; entryIndex < end; entryIndex++ {
-		var entry Entry = entries[entryIndex]
+		var entry journal.Entry = entries[entryIndex]
 		var prefix string = "  "
 
 		if entryIndex == index {
@@ -227,7 +230,7 @@ func (application *appModel) renderHistory(width, height int) string {
 }
 
 func (application *appModel) handleHistoryKey(key string) tea.Cmd {
-	var entries []Entry = application.filteredEntries()
+	var entries []journal.Entry = application.filteredEntries()
 
 	switch key {
 	case "/", "f":
@@ -260,7 +263,7 @@ func (application *appModel) handleHistoryKey(key string) tea.Cmd {
 		}
 
 		if application.historySection == historyDetailsSection && len(entries) > 0 {
-			var entry Entry = entries[min(application.historyIndex, len(entries)-1)]
+			var entry journal.Entry = entries[min(application.historyIndex, len(entries)-1)]
 			var width int = application.width - 4
 			var visibleLines int = max(1, application.height-10)
 
@@ -292,4 +295,16 @@ func (application *appModel) handleHistoryKey(key string) tea.Cmd {
 	}
 
 	return nil
+}
+
+func productivityLabel(value *int) string {
+	if value == nil {
+		return "Not set"
+	}
+
+	if *value == 0 {
+		return "Rest day"
+	}
+
+	return fmt.Sprint(*value)
 }

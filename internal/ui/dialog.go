@@ -1,4 +1,4 @@
-package main
+package ui
 
 import (
 	"fmt"
@@ -8,6 +8,8 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/pr0sp3ro/termood/internal/journal"
 )
 
 func (application *appModel) beginDate() tea.Cmd {
@@ -72,7 +74,7 @@ func (application *appModel) applyFilters() error {
 
 	for _, date := range []string{filter.From, filter.To} {
 		if date != "" {
-			err = validateDate(date)
+			err = journal.ValidateDate(date)
 
 			if err != nil {
 				return err
@@ -174,7 +176,7 @@ func (application *appModel) updateDialog(message tea.Msg) tea.Cmd {
 		case "enter":
 			if application.dialog == "date" {
 				var date string = application.dialogInputs[0].Value()
-				err = validateDate(date)
+				err = journal.ValidateDate(date)
 
 				if err != nil {
 					application.dialogError = err.Error()

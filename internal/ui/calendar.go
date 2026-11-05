@@ -1,4 +1,4 @@
-package main
+package ui
 
 import (
 	"fmt"
@@ -7,6 +7,9 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/pr0sp3ro/termood/internal/journal"
+	"github.com/pr0sp3ro/termood/internal/settings"
 )
 
 func parseLocalDate(date string) (time.Time, error) {
@@ -31,7 +34,7 @@ func calendarWeeks(month time.Time) [][7]int {
 	return weeks
 }
 
-func renderCalendar(month time.Time, entries []Entry, config Config, today string, width int) string {
+func renderCalendar(month time.Time, entries []journal.Entry, config settings.Config, today string, width int) string {
 	var moods = make(map[string]int)
 
 	for _, entry := range entries {

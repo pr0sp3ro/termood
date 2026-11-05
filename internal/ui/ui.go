@@ -1,13 +1,18 @@
-package main
+// Package ui runs the Bubble Tea interface.
+package ui
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/pr0sp3ro/termood/internal/journal"
+	"github.com/pr0sp3ro/termood/internal/settings"
 )
 
 const (
@@ -36,9 +41,9 @@ type action struct {
 }
 
 type appModel struct {
-	config         Config
-	store          *Store
-	entries        []Entry
+	config         settings.Config
+	store          *journal.Store
+	entries        []journal.Entry
 	form           entryForm
 	view           int
 	width          int
@@ -66,10 +71,10 @@ func todayDate() string {
 	return time.Now().Format("2006-01-02")
 }
 
-func newAppModel(config Config, store *Store) (*appModel, error) {
-	var entries []Entry
+func newAppModel(config settings.Config, store *journal.Store) (*appModel, error) {
+	var entries []journal.Entry
 	var err error
-	entries, err = store.loadEntries()
+	entries, err = store.LoadEntries()
 
 	if err != nil {
 		return nil, fmt.Errorf("load entries: %w", err)
@@ -92,7 +97,7 @@ func (application *appModel) Init() tea.Cmd {
 }
 
 func (application *appModel) openEntryForDate(date string) {
-	var entry = Entry{Date: date}
+	var entry = journal.Entry{Date: date}
 
 	for _, saved := range application.entries {
 		if saved.Date == date {
@@ -114,8 +119,8 @@ func (application *appModel) setStatusMessage(text string, isError bool) {
 }
 
 func (application *appModel) saveCurrentEntry() error {
-	var entry Entry = application.form.currentEntry()
-	var err error = application.store.saveEntry(entry)
+	var entry journal.Entry = application.form.currentEntry()
+	var err error = application.store.SaveEntry(entry)
 
 	if err != nil {
 		return fmt.Errorf("could not save: %w", err)
@@ -298,4 +303,10 @@ func (application *appModel) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	return application, nil
+}
+
+func sortEntries(entries []journal.Entry) {
+	sort.Slice(entries, func(leftIndex, rightIndex int) bool {
+		return entries[leftIndex].Date > entries[rightIndex].Date
+	})
 }

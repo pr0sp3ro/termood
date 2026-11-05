@@ -1,4 +1,4 @@
-package main
+package ui
 
 import (
 	"fmt"
@@ -9,6 +9,9 @@ import (
 	"github.com/charmbracelet/bubbles/textarea"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+
+	"github.com/pr0sp3ro/termood/internal/journal"
+	"github.com/pr0sp3ro/termood/internal/settings"
 )
 
 const (
@@ -19,11 +22,11 @@ const (
 
 type activityGroup struct {
 	Name    string
-	Options []Activity
+	Options []journal.Activity
 }
 
 type entryForm struct {
-	savedEntry     Entry
+	savedEntry     journal.Entry
 	date           string
 	mood           int
 	productivity   *int
@@ -36,7 +39,7 @@ type entryForm struct {
 	noteText       string
 }
 
-func newEntryForm(config Config, entry Entry) entryForm {
+func newEntryForm(config settings.Config, entry journal.Entry) entryForm {
 	var noteEditor textarea.Model = textarea.New()
 	noteEditor.Prompt = ""
 	noteEditor.ShowLineNumbers = false
@@ -62,7 +65,7 @@ func newEntryForm(config Config, entry Entry) entryForm {
 		var group = activityGroup{Name: category.Name}
 
 		for _, item := range category.Items {
-			var activity = Activity{
+			var activity = journal.Activity{
 				CategoryID:   category.ID,
 				CategoryName: category.Name,
 				ID:           item.ID,
@@ -70,7 +73,7 @@ func newEntryForm(config Config, entry Entry) entryForm {
 				Active:       true,
 			}
 			group.Options = append(group.Options, activity)
-			configuredActivities[activity.key()] = true
+			configuredActivities[activity.Key()] = true
 		}
 
 		form.groups = append(form.groups, group)
@@ -79,9 +82,9 @@ func newEntryForm(config Config, entry Entry) entryForm {
 	var archived = activityGroup{Name: "Archived activities (retained from this entry)"}
 
 	for _, activity := range entry.Activities {
-		form.selected[activity.key()] = true
+		form.selected[activity.Key()] = true
 
-		if !configuredActivities[activity.key()] {
+		if !configuredActivities[activity.Key()] {
 			activity.Active = false
 			archived.Options = append(archived.Options, activity)
 		}
@@ -116,8 +119,8 @@ func (form entryForm) noteSection() int {
 	return form.productivitySection() + 1
 }
 
-func (form entryForm) currentEntry() Entry {
-	var entry = Entry{
+func (form entryForm) currentEntry() journal.Entry {
+	var entry = journal.Entry{
 		Date:         form.date,
 		Mood:         form.mood,
 		Productivity: form.productivity,
@@ -126,7 +129,7 @@ func (form entryForm) currentEntry() Entry {
 
 	for _, group := range form.groups {
 		for _, activity := range group.Options {
-			if form.selected[activity.key()] {
+			if form.selected[activity.Key()] {
 				entry.Activities = append(entry.Activities, activity)
 			}
 		}
@@ -136,7 +139,7 @@ func (form entryForm) currentEntry() Entry {
 }
 
 func (form entryForm) hasUnsavedChanges() bool {
-	var entry Entry = form.currentEntry()
+	var entry journal.Entry = form.currentEntry()
 
 	if entry.Date != form.savedEntry.Date || entry.Mood != form.savedEntry.Mood || entry.Note != form.savedEntry.Note {
 		return true
@@ -150,7 +153,7 @@ func (form entryForm) hasUnsavedChanges() bool {
 		return true
 	}
 
-	return !slices.Equal(entry.activityKeys(), form.savedEntry.activityKeys())
+	return !slices.Equal(entry.ActivityKeys(), form.savedEntry.ActivityKeys())
 }
 
 func (form entryForm) optionCount() int {
@@ -188,10 +191,10 @@ func (form *entryForm) choose() {
 			form.productivity = &value
 		}
 	case form.focusedSection >= firstActivitySection && form.focusedSection < form.productivitySection():
-		var options []Activity = form.groups[form.focusedSection-firstActivitySection].Options
+		var options []journal.Activity = form.groups[form.focusedSection-firstActivitySection].Options
 
 		if len(options) > 0 {
-			var key string = options[index].key()
+			var key string = options[index].Key()
 			form.selected[key] = !form.selected[key]
 		}
 	}
@@ -205,7 +208,7 @@ type formOption struct {
 }
 
 // render returns the complete form and the line that must remain visible.
-func (form entryForm) render(config Config, width int) (content string, focusedLine int) {
+func (form entryForm) render(config settings.Config, width int) (content string, focusedLine int) {
 	var lines []string
 	var dateLabel string = formatEntryDate(form.date) + "  (Enter to change date)"
 
@@ -249,7 +252,7 @@ func (form entryForm) render(config Config, width int) (content string, focusedL
 
 			options = append(options, formOption{
 				label:    label,
-				selected: form.selected[activity.key()],
+				selected: form.selected[activity.Key()],
 			})
 		}
 

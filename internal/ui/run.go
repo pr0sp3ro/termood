@@ -1,48 +1,40 @@
-package main
+package ui
 
 import (
 	"fmt"
-	"os"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"github.com/pr0sp3ro/termood/internal/journal"
+	"github.com/pr0sp3ro/termood/internal/settings"
 )
 
-func main() {
-	var err error
-	err = run()
-
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "Termood:", err)
-		os.Exit(1)
-	}
-}
-
-func run() error {
+func Run() error {
 	var configPath string
 	var databasePath string
 	var err error
-	configPath, databasePath, err = appPaths()
+	configPath, databasePath, err = settings.AppPaths()
 
 	if err != nil {
 		return err
 	}
 
-	var config Config
-	config, err = loadConfig(configPath)
+	var config settings.Config
+	config, err = settings.LoadConfig(configPath)
 
 	if err != nil {
 		return err
 	}
 
-	var store *Store
-	store, err = openStore(databasePath)
+	var store *journal.Store
+	store, err = journal.OpenStore(databasePath)
 
 	if err != nil {
 		return fmt.Errorf("open database: %w", err)
 	}
 
-	defer store.database.Close()
-	err = store.syncConfig(config)
+	defer store.Database.Close()
+	err = store.SyncConfig(config)
 
 	if err != nil {
 		return fmt.Errorf("update activity labels: %w", err)

@@ -1,15 +1,17 @@
-package main
+// Package journal stores daily entries and their activities in SQLite.
+package journal
 
 import (
 	"database/sql"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
 	"time"
 
 	_ "modernc.org/sqlite"
+
+	"github.com/pr0sp3ro/termood/internal/settings"
 )
 
 type Activity struct {
@@ -20,7 +22,7 @@ type Activity struct {
 	Active       bool
 }
 
-func (activity Activity) key() string {
+func (activity Activity) Key() string {
 	return activity.CategoryID + "/" + activity.ID
 }
 
@@ -33,10 +35,10 @@ type Entry struct {
 }
 
 type Store struct {
-	database *sql.DB
+	Database *sql.DB
 }
 
-func openStore(path string) (*Store, error) {
+func OpenStore(path string) (*Store, error) {
 	var err error
 	err = os.MkdirAll(filepath.Dir(path), 0700)
 
@@ -107,20 +109,20 @@ CREATE TABLE IF NOT EXISTS entry_activities (
 		return nil, err
 	}
 
-	return &Store{database: database}, nil
+	return &Store{Database: database}, nil
 }
 
-// syncConfig keeps archived labels so removing configuration never loses history.
-func (store *Store) syncConfig(config Config) error {
+// SyncConfig keeps archived labels so removing configuration never loses history.
+func (store *Store) SyncConfig(config settings.Config) error {
 	var err error
-	err = config.validate()
+	err = config.Validate()
 
 	if err != nil {
 		return err
 	}
 
 	var transaction *sql.Tx
-	transaction, err = store.database.Begin()
+	transaction, err = store.Database.Begin()
 
 	if err != nil {
 		return err
@@ -160,7 +162,7 @@ ON CONFLICT(category_id, id) DO UPDATE SET name = excluded.name, position = excl
 	return transaction.Commit()
 }
 
-func validateDate(date string) error {
+func ValidateDate(date string) error {
 	var parsed time.Time
 	var err error
 	parsed, err = time.Parse("2006-01-02", date)
@@ -172,9 +174,9 @@ func validateDate(date string) error {
 	return nil
 }
 
-func (store *Store) saveEntry(entry Entry) error {
+func (store *Store) SaveEntry(entry Entry) error {
 	var err error
-	err = validateDate(entry.Date)
+	err = ValidateDate(entry.Date)
 
 	if err != nil {
 		return err
@@ -189,7 +191,7 @@ func (store *Store) saveEntry(entry Entry) error {
 	}
 
 	var transaction *sql.Tx
-	transaction, err = store.database.Begin()
+	transaction, err = store.Database.Begin()
 
 	if err != nil {
 		return err
@@ -221,10 +223,10 @@ ON CONFLICT(date) DO UPDATE SET mood = excluded.mood, productivity = excluded.pr
 	return transaction.Commit()
 }
 
-func (store *Store) loadEntries() ([]Entry, error) {
+func (store *Store) LoadEntries() ([]Entry, error) {
 	var rows *sql.Rows
 	var err error
-	rows, err = store.database.Query("SELECT date, mood, productivity, note FROM entries ORDER BY date DESC")
+	rows, err = store.Database.Query("SELECT date, mood, productivity, note FROM entries ORDER BY date DESC")
 
 	if err != nil {
 		return nil, err
@@ -260,7 +262,7 @@ func (store *Store) loadEntries() ([]Entry, error) {
 		return nil, err
 	}
 
-	rows, err = store.database.Query(`
+	rows, err = store.Database.Query(`
 SELECT
     entry_activities.date,
     categories.id,
@@ -302,31 +304,13 @@ ORDER BY categories.position, categories.id, activities.position, activities.id
 	return entries, rows.Err()
 }
 
-func (entry Entry) activityKeys() []string {
+func (entry Entry) ActivityKeys() []string {
 	var keys = make([]string, 0, len(entry.Activities))
 
 	for _, activity := range entry.Activities {
-		keys = append(keys, activity.key())
+		keys = append(keys, activity.Key())
 	}
 
 	sort.Strings(keys)
 	return keys
-}
-
-func productivityLabel(value *int) string {
-	if value == nil {
-		return "Not set"
-	}
-
-	if *value == 0 {
-		return "Rest day"
-	}
-
-	return fmt.Sprint(*value)
-}
-
-func sortEntries(entries []Entry) {
-	sort.Slice(entries, func(leftIndex, rightIndex int) bool {
-		return entries[leftIndex].Date > entries[rightIndex].Date
-	})
 }

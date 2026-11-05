@@ -1,4 +1,5 @@
-package main
+// Package settings loads the configuration file and resolves the data paths.
+package settings
 
 import (
 	"errors"
@@ -117,7 +118,7 @@ items = [
 ]
 `
 
-func appPaths() (configPath string, databasePath string, err error) {
+func AppPaths() (configPath string, databasePath string, err error) {
 	var home string
 	home, err = os.UserHomeDir()
 
@@ -147,7 +148,7 @@ func appPaths() (configPath string, databasePath string, err error) {
 	return configPath, databasePath, nil
 }
 
-func loadConfig(path string) (Config, error) {
+func LoadConfig(path string) (Config, error) {
 	var err error
 	var config Config
 	err = os.MkdirAll(filepath.Dir(path), 0700)
@@ -186,7 +187,7 @@ func loadConfig(path string) (Config, error) {
 		return config, fmt.Errorf("invalid configuration in %s: %w", path, err)
 	}
 
-	err = config.validate()
+	err = config.Validate()
 
 	if err != nil {
 		return config, fmt.Errorf("invalid configuration in %s: %w", path, err)
@@ -195,7 +196,7 @@ func loadConfig(path string) (Config, error) {
 	return config, nil
 }
 
-func (config Config) validate() error {
+func (config Config) Validate() error {
 	if len(config.Moods) != 5 {
 		return errors.New("moods must contain exactly five names, from worst to best")
 	}

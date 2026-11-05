@@ -16,7 +16,7 @@ From the project directory:
 
 ```sh
 mkdir -p "$HOME/.local/bin"
-go build -o "$HOME/.local/bin/termood" .
+go build -o "$HOME/.local/bin/termood" ./cmd/termood
 ```
 
 ### Install from GitHub
@@ -24,7 +24,7 @@ go build -o "$HOME/.local/bin/termood" .
 Install directly from [GitHub](https://github.com/pr0sp3ro/termood):
 
 ```sh
-GOBIN="$HOME/.local/bin" go install github.com/pr0sp3ro/termood@latest
+GOBIN="$HOME/.local/bin" go install github.com/pr0sp3ro/termood/cmd/termood@latest
 ```
 
 Both methods install the executable in `~/.local/bin`. Make sure this directory
