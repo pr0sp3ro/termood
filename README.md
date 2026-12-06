@@ -1,94 +1,82 @@
 # Termood
 
-Daylio but in your terminal.
+A mood journal for the terminal. Rate each day, tag what you did, add a note, and look back over weeks and months to see what lifts or drags your mood. Everything stays in a local SQLite file, with no account and no network access.
 
-A local terminal journal for daily mood, activities, productivity, and notes.
-Built with Go, Bubble Tea, and SQLite. English interface, vi-style navigation,
-no account or network connection required during use.
+![Termood: today's entry, monthly calendar and history](docs/screenshot.png)
+
+- **Today**: pick a mood from 1 (Awful) to 5 (Great), tick activities, set a productivity score or mark a rest day, and write a note.
+- **History**: browse past days, search notes and filter by date range, mood or activity.
+- **Calendar**: a month at a glance, each day colored by mood.
 
 ## Installation
 
-Requires Go 1.24 or newer and a terminal at least 40 columns by 12 rows.
-
-### Manual installation
-
-From the project directory:
+Requires Go 1.24+ and a terminal of at least 40 x 12.
 
 ```sh
-mkdir -p "$HOME/.local/bin"
-go build -o "$HOME/.local/bin/termood" ./cmd/termood
-```
-
-### Install from GitHub
-
-Install directly from [GitHub](https://github.com/pr0sp3ro/termood):
-
-```sh
-GOBIN="$HOME/.local/bin" go install github.com/pr0sp3ro/termood/cmd/termood@latest
-```
-
-Both methods install the executable in `~/.local/bin`. Make sure this directory
-is on your `PATH`, then run `termood`:
-
-```sh
-export PATH="$HOME/.local/bin:$PATH"
+go install github.com/pr0sp3ro/termood/cmd/termood@latest
 termood
 ```
 
-## Views
+The binary goes to `$(go env GOPATH)/bin`, so make sure it is on your `PATH`.
 
-- **Today**: rate your day from 1 (Awful) to 5 (Great), select activities,
-  and optionally add a productivity score or Rest day and a note.
-- **History**: browse and edit previous days. Search notes and filter by date,
-  mood, or activity.
-- **Calendar**: a monthly overview starting on Monday. Each cell shows
-  `day:mood`, with `-` for missing entries and a highlight for today.
+## What you can do
+
+- **Log a day in seconds.** `Tab` to Mood and press `4`, tick *Walk* and *Good sleep* with `Space`, then `Ctrl+S`.
+- **Catch up on a missed day.** Press `Enter` on the date, or `n` in History, and fill in yesterday.
+- **Find what bad days have in common.** In History, press `/` and filter by mood `1` or `2` to see which activities keep showing up.
+- **Check how sleep affects you.** Filter History by the *Poor sleep* activity and compare the moods.
+- **Find a memory.** Filter by note text, like "ramen" or "trip", optionally within a date range.
+- **Write longer notes in your editor.** Press `Ctrl+E` in the note section to open `$EDITOR`.
 
 ## Keys
 
 | Key | Action |
 | --- | --- |
-| `[` / `]` | Switch views |
-| `Tab` / `Shift+Tab` | Switch sections |
-| `h j k l` / arrows | Move within a section |
-| `Space` / `Enter` | Select an option or start editing |
-| `1-5` | Set the focused mood or productivity score |
+| `[` / `]` | Previous / next view |
+| `Tab` / `Shift+Tab` | Next / previous section |
+| `h` `j` `k` `l` / arrows | Move |
+| `Space` / `Enter` | Select, or start editing |
+| `1`-`5` | Set mood or productivity |
 | `Ctrl+S` | Save the entry |
-| `Ctrl+E` | Edit the note in `$EDITOR` from the note section |
+| `Ctrl+E` | Edit the note in `$EDITOR` |
 | `Esc` | Stop typing or go back |
-| `?` | Show all shortcuts |
+| `?` | All shortcuts |
 | `q` / `Ctrl+C` | Quit |
 
-Mood is required to save. Changes are saved only with `Ctrl+S`, and leaving
-an edited entry offers Save, Discard, or Cancel. Open another date by pressing
-`Enter` on the date section, or `n` in History. In History, use `e` to edit,
-`/` for filters, and `c` to clear them.
+In History, `e` edits an entry, `/` opens filters and `c` clears them. In Calendar, `h`/`l` change the month and `t` jumps back to today.
 
-Set `EDITOR`, for example `export EDITOR=nvim`, to edit notes externally.
-The editor must wait until editing is finished. Its changes still require
-`Ctrl+S` in Termood. The inline editor supports up to 10,000 lines. Longer
-notes remain intact and can be edited through `$EDITOR`.
+An entry needs a mood to be saved. Nothing is saved until you press `Ctrl+S`, and leaving unsaved changes asks whether to save or discard them. The external editor must stay open until you finish editing, for example `nvim` rather than a GUI editor that returns immediately.
 
-## Configuration and data
+## Customizing activities
 
-Termood creates these files on first launch:
+On first launch Termood writes a default configuration to `~/.config/termood/config.toml`. Edit it to rename moods or to add, remove and reorder categories and activities, then restart Termood. For example, rename the moods and add a category:
 
-| File | Default location |
+```toml
+moods = ["Terrible", "Meh", "Fine", "Good", "Amazing"]
+
+[[categories]]
+id = "work"
+name = "Work"
+items = [
+  { id = "office", name = "Office" },
+  { id = "remote", name = "Remote" },
+  { id = "deep-work", name = "Deep work" },
+  { id = "meetings", name = "Too many meetings" },
+]
+```
+
+IDs link past entries to their activities, so keep them unchanged. Renaming a `name` updates it in old entries too, and removing an item hides it without deleting its history.
+
+## Data
+
+| File | Location |
 | --- | --- |
 | Configuration | `~/.config/termood/config.toml` |
 | Journal | `~/.local/share/termood/termood.db` |
 
-`XDG_CONFIG_HOME` and `XDG_DATA_HOME` override the parent directories and must
-be absolute paths.
+`XDG_CONFIG_HOME` and `XDG_DATA_HOME` change the base directories and must be absolute. The journal is not encrypted. To back it up, close Termood and copy both files.
 
-Edit `config.toml` to rename the five mood levels, customize categories and
-activities, or reorder them. Restart Termood to apply changes. Keep IDs stable
-when renaming labels. Removing an item archives it without erasing its history.
-Renamed labels also update existing entries.
-
-Data is local and unencrypted. To back it up, close Termood and copy both files.
-
-## Tests
+## Development
 
 ```sh
 go test ./...
@@ -96,4 +84,4 @@ go test ./...
 
 ## License
 
-[MIT](LICENSE) - Copyright (c) 2026 [Synframe Labs](https://synframe.eu).
+[MIT](LICENSE)
