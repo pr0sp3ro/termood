@@ -1,6 +1,6 @@
 # Termood
 
-A mood journal for the terminal. Rate each day, tag what you did, add a note, and look back over weeks and months to see what lifts or drags your mood. Everything stays in a local SQLite file, with no account and no network access.
+Daylio, but in your terminal. A mood journal where you rate each day, tag what you did, add a note, and look back over weeks and months to see what lifts or drags your mood. Everything stays in a local SQLite file, with no account and no network access.
 
 ![Termood: today's entry, monthly calendar and history](docs/screenshot.png)
 
